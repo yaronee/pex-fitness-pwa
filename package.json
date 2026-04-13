@@ -1,0 +1,24 @@
+  
+ {
+  "name": "apex-fitness",
+  "version": "1.0.0",
+  "description": "Professional fitness tracker",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+  "author": "Yarone",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "latest",
+    "electron-builder": "^26.8.1"
+  },
+  "build": {
+    "appId": "com.apexfitness.app",
+    "productName": "APEX Fitness",
+    "mac": {
+      "target": ["dmg", "zip"]
+    }
+  }
+}

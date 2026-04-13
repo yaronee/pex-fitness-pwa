@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="APEX Fitness">
+    <meta name="theme-color" content="#0A0E27">
+    <meta name="description" content="Professional fitness tracker - Track your progress">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%230FF' width='192' height='192'/><text x='50%' y='50%' font-size='100' fill='%230A0E27' text-anchor='middle' dy='.3em' font-weight='bold' font-family='Arial'>A</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%230FF' width='180' height='180' rx='40'/><text x='50%' y='50%' font-size='90' fill='%230A0E27' text-anchor='middle' dy='.3em' font-weight='bold' font-family='Arial'>A</text></svg>">
+    
+    <title>APEX Fitness V3</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #0FF;
+            --primary-dark: #00D9FF;
+            --secondary: #FF006E;
+            --accent: #8B5CF6;
+            --bg-dark: #0A0E27;
+            --bg-darker: #050811;
+            --surface: #1A1F3A;
+            --surface-light: #252D4A;
+            --text-primary: #FFFFFF;
+            --text-secondary: #B0B8D4;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+            --grid: rgba(15, 255, 255, 0.05);
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--bg-dark) 0%, var(--bg-darker) 100%);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            background-attachment: fixed;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(0deg, transparent 24%, rgba(15, 255, 255, 0.02) 25%, rgba(15, 255, 255, 0.02) 26%, transparent 27%, transparent 74%, rgba(15, 255, 255, 0.02) 75%, rgba(15, 255, 255, 0.02) 76%, transparent 77%, transparent),
+                linear-gradient(90deg, transparent 24%, rgba(15, 255, 255, 0.02) 25%, rgba(15, 255, 255, 0.02) 26%, transparent 27%, transparent 74%, rgba(15, 255, 255, 0.02) 75%, rgba(15, 255, 255, 0.02) 76%, transparent 77%, transparent);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .header {
+            margin-bottom: 60px;
+            animation: fadeInDown 0.8s ease-out;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 40px;
+        }
+
+        .header-text h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 48px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -1px;
+        }
+
+        .header-text p {
+            color: var(--text-secondary);
+            font-size: 16px;
+            font-weight: 300;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn-action {
+            padding: 10px 16px;
+            background: rgba(15, 255, 255, 0.1);
+            border: 1px solid rgba(15, 255, 255, 0.2);
+            color: var(--primary);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-action:hover {
+            background: rgba(15, 255, 255, 0.2);
+            border-color: var(--primary);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, var(--surface) 0%, var(--surface-light) 100%);
+            border: 1px solid rgba(15, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .stat-box:hover {
+            border-color: rgba(15, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary);
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .stat-change {
+            font-size: 12px;
+            color: var(--success);
+            margin-top: 8px;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 40px;
+            border-bottom: 1px solid var(--grid);
+            padding-bottom: 20px;
+            overflow-x: auto;
+            scroll-behavior: smooth;
+        }
+
+        .nav-tab {
+            padding: 12px 20px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            position: relative;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .nav-tab::after {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--primary);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .nav-tab.active {
+            color: var(--primary);
+        }
+
+        .nav-tab.active::after {
+            transform: scaleX(1);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .week-summary {
+            background: linear-gradient(135deg, var(--surface) 0%, var(--surface-light) 100%);
+            border: 1px solid rgba(15, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+        }
+
+        .summary-item {
+            background: rgba(15, 255, 255, 0.05);
+            padding: 16px;
+            border-radius: 12px;
+            border-left: 3px solid var(--primary);
+        }
+
+        .summary-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .summary-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .weeks-view { display: grid; gap: 0; }
+        .week-section { margin-bottom: 40px; }
+        .week-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid var(--grid);
+        }
+
+        .week-number {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--primary);
+            min-width: 60px;
+        }
+
+        .week-info h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .week-dates {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .days-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .day-card {
+            background: linear-gradient(135deg, var(--surface) 0%, var(--surface-light) 100%);
+            border: 1px solid rgba(15, 255, 255, 0.1);
+            border-radius: 16px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .day-card:hover {
+            border-color: rgba(15, 255, 255, 0.3);
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(15, 255, 255, 0.15);
+        }
+
+        .day-card.completed {
+            border-color: var(--success);
+            box-shadow: 0 20px 40px rgba(16, 185, 129, 0.15);
+        }
+
+        .day-card.completed .day-header {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(16, 185, 129, 0.1));
+        }
+
+        .completion-indicator {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 24px;
+            height: 24px;
+            background: rgba(15, 255, 255, 0.1);
+            border: 2px solid rgba(15, 255, 255, 0.3);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .completion-indicator.checked {
+            background: var(--success);
+            border-color: var(--success);
+            color: var(--bg-dark);
+        }
+
+        .day-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--grid);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .day-title {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex: 1;
+        }
+
+        .day-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-primary);
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .day-type {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .toggle-icon {
+            font-size: 20px;
+            transition: transform 0.3s ease;
+            color: var(--primary);
+        }
+
+        .day-card.expanded .toggle-icon {
+            transform: rotate(180deg);
+        }
+
+        .day-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .day-card.expanded .day-content {
+            max-height: 3000px;
+        }
+
+        .exercises-list {
+            padding: 0 20px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .exercise {
+            background: rgba(15, 255, 255, 0.05);
+            padding: 16px;
+            border-radius: 12px;
+            border-left: 3px solid var(--primary);
+        }
+
+        .exercise-name {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .pr-badge, .new-pr-badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        .pr-badge {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: #000;
+        }
+
+        .new-pr-badge {
+            background: linear-gradient(135deg, var(--secondary) 0%, #FF1493 100%);
+            color: white;
+        }
+
+        .series-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+            gap: 8px;
+        }
+
+        .series-input {
+            position: relative;
+        }
+
+        .series-input label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .series-input input {
+            width: 100%;
+            padding: 10px;
+            background: rgba(15, 255, 255, 0.08);
+            border: 1px solid rgba(15, 255, 255, 0.2);
+            border-radius: 8px;
+            color: var(--primary);
+            font-size: 14px;
+            font-weight: 700;
+            text-align: center;
+            font-family: 'Space Grotesk', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        .series-input input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(15, 255, 255, 0.15);
+            box-shadow: 0 0 16px rgba(15, 255, 255, 0.3);
+        }
+
+        .notes-section {
+            padding: 16px;
+            background: rgba(15, 255, 255, 0.03);
+            border-radius: 12px;
+            border-top: 2px solid var(--grid);
+            margin-top: 16px;
+        }
+
+        .notes-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .notes-input {
+            width: 100%;
+            padding: 12px;
+            background: rgba(15, 255, 255, 0.08);
+            border: 1px solid rgba(15, 255, 255, 0.2);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 13px;
+            font-family: 'Inter', sans-serif;
+            resize: vertical;
+            min-height: 60px;
+            transition: all 0.3s ease;
+        }
+
+        .notes-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(15, 255, 255, 0.15);
+        }
+
+        .emoji-quick {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+
+        .emoji-btn {
+            padding: 8px 12px;
+            background: rgba(15, 255, 255, 0.1);
+            border: 1px solid rgba(15, 255, 255, 0.2);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .emoji-btn:hover {
+            background: rgba(15, 255, 255, 0.2);
+            border-color: var(--primary);
+        }
+
+        .weight-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+
+        .weight-input-panel {
+            background: linear-gradient(135deg, var(--surface) 0%, var(--surface-light) 100%);
+            border: 1px solid rgba(15, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+        }
+
+        .panel-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .panel-title::before {
+            content: '';
+            width: 3px;
+            height: 24px;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--accent) 100%);
+            border-radius: 2px;
+        }
+
+        .weight-entries {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 600px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+
+        .weight-entry {
+            display: grid;
+            grid-template-columns: 100px 1fr 1fr;
+            gap: 12px;
+            align-items: center;
+            padding: 12px;
+            background: rgba(15, 255, 255, 0.03);
+            border-radius: 8px;
+            border: 1px solid rgba(15, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .weight-entry:hover {
+            background: rgba(15, 255, 255, 0.08);
+            border-color: rgba(15, 255, 255, 0.2);
+        }
+
+        .weight-date {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+
+        .weight-entry input {
+            padding: 10px;
+            background: rgba(15, 255, 255, 0.05);
+            border: 1px solid rgba(15, 255, 255, 0.15);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 13px;
+            font-weight: 600;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .weight-entry input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(15, 255, 255, 0.1);
+        }
+
+        .chart-panel {
+            background: linear-gradient(135deg, var(--surface) 0%, var(--surface-light) 100%);
+            border: 1px solid rgba(15, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chart-title::before {
+            content: '';
+            width: 3px;
+            height: 24px;
+            background: linear-gradient(180deg, var(--secondary) 0%, var(--primary) 100%);
+            border-radius: 2px;
+        }
+
+        .chart-container {
+            flex: 1;
+            position: relative;
+            min-height: 400px;
+        }
+
+        .prs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .pr-card {
+            background: linear-gradient(135deg, var(--surface) 0%, var(--surface-light) 100%);
+            border: 1px solid rgba(15, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 24px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .pr-card:hover {
+            border-color: rgba(15, 255, 255, 0.3);
+            transform: translateY(-4px);
+        }
+
+        .pr-name {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+        }
+
+        .pr-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #FFD700;
+            font-family: 'Space Grotesk', sans-serif;
+            margin-bottom: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        .pr-info {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .stats-grid-advanced {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .stat-advanced {
+            background: linear-gradient(135deg, var(--surface) 0%, var(--surface-light) 100%);
+            border: 1px solid rgba(15, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 24px;
+            backdrop-filter: blur(10px);
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 255, 255, 0.05); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: rgba(15, 255, 255, 0.2); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(15, 255, 255, 0.4); }
+
+        input[type="file"] { display: none; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .day-card {
+            animation: slideInLeft 0.5s ease-out;
+        }
+
+        @media (max-width: 1200px) {
+            .weight-layout { grid-template-columns: 1fr; }
+            .header { flex-direction: column; }
+            .days-grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+        }
+
+        @media (max-width: 768px) {
+            .container { padding: 20px 16px; }
+            .header-text h1 { font-size: 32px; }
+            .days-grid { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .weight-entry { grid-template-columns: 80px 1fr 1fr; font-size: 12px; }
+            .notes-section { margin-top: 12px; }
+            .header-actions { flex-direction: column; width: 100%; }
+            .btn-action { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1>APEX FITNESS V3</h1>
+                <p>Track • Progress • Dominate</p>
+            </div>
+            <div class="header-actions">
+                <button class="btn-action" onclick="exportData()">📥 Exporter</button>
+                <button class="btn-action" onclick="importData()">📤 Importer</button>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-label">Séances Complétées</div>
+                <div class="stat-value" id="totalSessions">0</div>
+                <div class="stat-change">This week</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Poids Actuel</div>
+                <div class="stat-value" id="currentWeight">--</div>
+                <div class="stat-change" id="weightChange">-</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Records Battus</div>
+                <div class="stat-value" id="prsCount">0</div>
+                <div class="stat-change">This month</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Completion</div>
+                <div class="stat-value" id="completion">0%</div>
+                <div class="stat-change">This month</div>
+            </div>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="switchTab('program')">📋 Programme</button>
+            <button class="nav-tab" onclick="switchTab('prs')">🏆 Records</button>
+            <button class="nav-tab" onclick="switchTab('weight')">⚖️ Poids</button>
+            <button class="nav-tab" onclick="switchTab('stats')">📊 Stats</button>
+        </div>
+
+        <div id="program" class="tab-content active">
+            <div class="weeks-view" id="weeksContainer"></div>
+        </div>
+
+        <div id="prs" class="tab-content">
+            <div class="prs-grid" id="prsGrid"></div>
+        </div>
+
+        <div id="weight" class="tab-content">
+            <div class="weight-layout">
+                <div class="weight-input-panel">
+                    <div class="panel-title">📅 Suivi du Poids</div>
+                    <div class="weight-entries" id="weightEntries"></div>
+                </div>
+                <div class="chart-panel">
+                    <div class="chart-title">📈 Progression</div>
+                    <div class="chart-container">
+                        <canvas id="progressionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="stats" class="tab-content">
+            <div class="stats-grid-advanced" id="statsGrid"></div>
+        </div>
+    </div>
+
+    <input type="file" id="fileInput" accept=".json">
+
+    <script>
+        const trainingProgram = {
+            dimanche: { name: '🏃 Cardio extérieur + Calisthénie', exercises: [{ name: 'Course', series: 1 }, { name: 'Abdo', series: 1 }] },
+            lundi: { name: '🔴 Push (pectoraux / épaules / triceps)', exercises: [{ name: 'Développé couché', series: 3 }, { name: 'Développé incliné Smith', series: 3 }, { name: 'Écarte poulies mid', series: 3 }, { name: 'Développé militaire', series: 3 }, { name: 'Élévation latérale', series: 3 }, { name: 'Extension triceps corde + bar', series: 3 }] },
+            mardi: { name: '🟢 Legs', exercises: [{ name: 'Squat', series: 5 }, { name: 'Leg extension', series: 3 }, { name: 'SDT Romain', series: 3 }, { name: 'Fente', series: 3 }, { name: 'Extension lombaire', series: 3 }, { name: 'Abdo', series: 1 }] },
+            mercredi: { name: '🔵 Pull (dos / biceps)', exercises: [{ name: 'Traction', series: 3 }, { name: 'Tirage vertical prise neutre', series: 3 }, { name: 'Tirage horizontal neutre', series: 3 }, { name: 'Pull over', series: 3 }, { name: 'Oiseau', series: 3 }, { name: 'Curl supination et marteau', series: 3 }] },
+            jeudi: { name: '🔥 Cardio salle', exercises: [{ name: 'Burpees', series: 1 }, { name: 'Course sur tapis', series: 1 }, { name: 'Ski erg / Skieur', series: 1 }, { name: 'Assault Bike', series: 1 }, { name: 'Circuit Abdo', series: 1 }] },
+            vendredi: { name: '🏋️ Séance force', exercises: [{ name: 'Développé couché', series: 3 }, { name: 'Tractions lestées', series: 5 }, { name: 'Dips lestés', series: 5 }, { name: 'Tirage horizontal unilatéral', series: 3 }, { name: 'Oiseau poulie haute et basse', series: 3 }, { name: 'Biceps curl unilateral + corde', series: 3 }] },
+            samedi: { name: '🛑 Repos total', exercises: [{ name: 'Repos', series: 1 }] }
+        };
+
+        const dayNames = { dimanche: 'Dimanche', lundi: 'Lundi', mardi: 'Mardi', mercredi: 'Mercredi', jeudi: 'Jeudi', vendredi: 'Vendredi', samedi: 'Samedi' };
+
+        let workoutData = {}, weightData = [], completedDays = {}, notes = {}, personalRecords = {}, chart = null;
+
+        function init() {
+            loadData();
+            renderWeeks();
+            renderWeightEntries();
+            renderPRs();
+            updateStats();
+            updateChart();
+            registerServiceWorker();
+        }
+
+        function registerServiceWorker() {
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('data:text/javascript,self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>self.clients.claim());');
+            }
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('apexV3Workout');
+            const savedWeight = localStorage.getItem('apexV3Weight');
+            const savedCompleted = localStorage.getItem('apexV3Completed');
+            const savedNotes = localStorage.getItem('apexV3Notes');
+            const savedPRs = localStorage.getItem('apexV3PRs');
+            
+            if (saved) workoutData = JSON.parse(saved);
+            else initializeWorkout();
+            
+            if (savedWeight) weightData = JSON.parse(savedWeight);
+            else initializeWeight();
+
+            if (savedCompleted) completedDays = JSON.parse(savedCompleted);
+            if (savedNotes) notes = JSON.parse(savedNotes);
+            if (savedPRs) personalRecords = JSON.parse(savedPRs);
+        }
+
+        function initializeWorkout() {
+            for (let week = 0; week < 8; week++) {
+                const weekKey = `week_${week + 1}`;
+                workoutData[weekKey] = {};
+                Object.keys(trainingProgram).forEach(day => {
+                    workoutData[weekKey][day] = trainingProgram[day].exercises.map(ex => ({
+                        name: ex.name,
+                        series: Array(ex.series).fill(null)
+                    }));
+                });
+            }
+            saveWorkout();
+        }
+
+        function initializeWeight() {
+            const today = new Date();
+            for (let i = 0; i < 60; i++) {
+                const date = new Date(today);
+                date.setDate(date.getDate() + i);
+                weightData.push({
+                    date: date.toISOString().split('T')[0],
+                    target: null,
+                    actual: null
+                });
+            }
+            saveWeight();
+        }
+
+        function updatePRs(week, day, exIdx, value) {
+            if (!value) return;
+            const key = `${trainingProgram[day].exercises[exIdx].name}`;
+            const currentMax = personalRecords[key] || { weight: 0, week: 0, isNew: false };
+            if (value > currentMax.weight) {
+                personalRecords[key] = {
+                    weight: value,
+                    week: week,
+                    date: new Date().toLocaleDateString('fr-FR'),
+                    isNew: value > currentMax.weight && currentMax.weight !== 0
+                };
+                savePRs();
+            }
+        }
+
+        function renderPRs() {
+            const grid = document.getElementById('prsGrid');
+            grid.innerHTML = '';
+            if (Object.keys(personalRecords).length === 0) {
+                grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 40px; color: var(--text-secondary);">Ajoute des poids pour voir tes records !</div>';
+                return;
+            }
+            Object.entries(personalRecords)
+                .sort((a, b) => b[1].weight - a[1].weight)
+                .forEach(([exercise, pr]) => {
+                    const card = document.createElement('div');
+                    card.className = 'pr-card';
+                    card.innerHTML = `<div class="pr-name">${exercise}</div><div class="pr-value">${pr.weight}kg</div><div class="pr-info">${pr.isNew ? '🎉 NEW PR' : 'Record'}<br>S${pr.week} • ${pr.date}</div>`;
+                    grid.appendChild(card);
+                });
+        }
+
+        function renderWeeks() {
+            const container = document.getElementById('weeksContainer');
+            container.innerHTML = '';
+
+            for (let week = 1; week <= 8; week++) {
+                const weekKey = `week_${week}`;
+                const weekData = workoutData[weekKey];
+                if (!weekData) continue;
+
+                const today = new Date();
+                const weekStart = new Date(today);
+                weekStart.setDate(today.getDate() - today.getDay() + ((week - 1) * 7));
+                const weekEnd = new Date(weekStart);
+                weekEnd.setDate(weekStart.getDate() + 6);
+
+                const summary = createWeekSummary(week, weekKey);
+                container.appendChild(summary);
+
+                const weekSection = document.createElement('div');
+                weekSection.className = 'week-section';
+
+                const weekHeader = document.createElement('div');
+                weekHeader.className = 'week-header';
+                weekHeader.innerHTML = `
+                    <div class="week-number">S${week}</div>
+                    <div class="week-info">
+                        <h3>Semaine ${week}</h3>
+                        <div class="week-dates">${weekStart.toLocaleDateString('fr-FR')} - ${weekEnd.toLocaleDateString('fr-FR')}</div>
+                    </div>
+                `;
+
+                const daysGrid = document.createElement('div');
+                daysGrid.className = 'days-grid';
+
+                Object.keys(trainingProgram).forEach(dayKey => {
+                    const dayCard = createDayCard(week, dayKey, weekData[dayKey]);
+                    daysGrid.appendChild(dayCard);
+                });
+
+                weekSection.appendChild(weekHeader);
+                weekSection.appendChild(daysGrid);
+                container.appendChild(weekSection);
+            }
+        }
+
+        function createWeekSummary(week, weekKey) {
+            const summary = document.createElement('div');
+            summary.className = 'week-summary';
+
+            const completedCount = Object.keys(completedDays).filter(k => k.startsWith(`w${week}_`)).length;
+            const weekExercises = Object.values(workoutData[weekKey]).flat();
+            const filledSeries = weekExercises.reduce((sum, ex) => sum + ex.series.filter(s => s !== null).length, 0);
+            const totalSeries = weekExercises.reduce((sum, ex) => sum + ex.series.length, 0);
+
+            summary.innerHTML = `
+                <div class="summary-grid">
+                    <div class="summary-item">
+                        <div class="summary-label">Séances</div>
+                        <div class="summary-value">${completedCount}/7</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">Séries</div>
+                        <div class="summary-value">${filledSeries}/${totalSeries}</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">Completion</div>
+                        <div class="summary-value">${totalSeries > 0 ? Math.round((filledSeries / totalSeries) * 100) : 0}%</div>
+                    </div>
+                </div>
+            `;
+            return summary;
+        }
+
+        function createDayCard(week, dayKey, exercises) {
+            const card = document.createElement('div');
+            const key = `w${week}_${dayKey}`;
+            const isCompleted = completedDays[key] || false;
+            const dayNotes = notes[key] || '';
+
+            card.className = 'day-card';
+            if (isCompleted) card.classList.add('completed');
+
+            const header = document.createElement('div');
+            header.className = 'day-header';
+
+            const checkbox = document.createElement('div');
+            checkbox.className = 'completion-indicator' + (isCompleted ? ' checked' : '');
+            checkbox.innerHTML = isCompleted ? '✓' : '';
+            checkbox.onclick = (e) => {
+                e.stopPropagation();
+                toggleDayCompletion(week, dayKey);
+            };
+
+            const title = document.createElement('div');
+            title.className = 'day-title';
+            title.innerHTML = `
+                <div class="day-name">${dayNames[dayKey]}</div>
+                <div class="day-type">${trainingProgram[dayKey].name}</div>
+            `;
+
+            const toggle = document.createElement('div');
+            toggle.className = 'toggle-icon';
+            toggle.textContent = '▼';
+
+            header.appendChild(title);
+            header.appendChild(checkbox);
+            header.appendChild(toggle);
+            header.onclick = () => card.classList.toggle('expanded');
+
+            const content = document.createElement('div');
+            content.className = 'day-content';
+
+            const exercisesList = document.createElement('div');
+            exercisesList.className = 'exercises-list';
+
+            exercises.forEach((exercise, exIdx) => {
+                const exerciseDiv = document.createElement('div');
+                exerciseDiv.className = 'exercise';
+
+                const pr = personalRecords[exercise.name];
+                let prHtml = '';
+                if (pr) {
+                    prHtml = pr.isNew ? '<span class="new-pr-badge">🎉 NEW</span>' : '<span class="pr-badge">PR</span>';
+                }
+
+                let html = `<div class="exercise-name">${exercise.name} ${prHtml}</div>`;
+                html += '<div class="series-container">';
+
+                exercise.series.forEach((weight, seriesIdx) => {
+                    html += `
+                        <div class="series-input">
+                            <label>S${seriesIdx + 1}</label>
+                            <input type="number" 
+                                placeholder="kg" 
+                                value="${weight || ''}"
+                                onchange="updateWorkout(${week}, '${dayKey}', ${exIdx}, ${seriesIdx}, this.value)"
+                                step="0.5"
+                            >
+                        </div>
+                    `;
+                });
+
+                html += '</div>';
+                exerciseDiv.innerHTML = html;
+                exercisesList.appendChild(exerciseDiv);
+            });
+
+            const notesSection = document.createElement('div');
+            notesSection.className = 'notes-section';
+            notesSection.innerHTML = `
+                <div class="notes-label">📝 Notes</div>
+                <textarea class="notes-input" placeholder="Ajoute tes notes..." onchange="updateNotes(${week}, '${dayKey}', this.value)">${dayNotes}</textarea>
+                <div class="emoji-quick">
+                    <button class="emoji-btn" onclick="addEmojiNote(${week}, '${dayKey}', '😊')">😊</button>
+                    <button class="emoji-btn" onclick="addEmojiNote(${week}, '${dayKey}', '😐')">😐</button>
+                    <button class="emoji-btn" onclick="addEmojiNote(${week}, '${dayKey}', '😩')">😩</button>
+                    <button class="emoji-btn" onclick="addEmojiNote(${week}, '${dayKey}', '💪')">💪</button>
+                </div>
+            `;
+
+            content.appendChild(exercisesList);
+            content.appendChild(notesSection);
+            card.appendChild(header);
+            card.appendChild(content);
+
+            return card;
+        }
+
+        function renderWeightEntries() {
+            const container = document.getElementById('weightEntries');
+            container.innerHTML = '';
+
+            weightData.forEach((entry, idx) => {
+                const date = new Date(entry.date);
+                const dateStr = date.toLocaleDateString('fr-FR', { weekday: 'short', month: 'short', day: 'numeric' });
+
+                const entryDiv = document.createElement('div');
+                entryDiv.className = 'weight-entry';
+                entryDiv.innerHTML = `
+                    <div class="weight-date">${dateStr}</div>
+                    <input type="number" placeholder="Obj" step="0.1" value="${entry.target || ''}" onchange="updateWeight(${idx}, 'target', this.value)">
+                    <input type="number" placeholder="Réel" step="0.1" value="${entry.actual || ''}" onchange="updateWeight(${idx}, 'actual', this.value)">
+                `;
+                container.appendChild(entryDiv);
+            });
+        }
+
+        function toggleDayCompletion(week, day) {
+            const key = `w${week}_${day}`;
+            completedDays[key] = !completedDays[key];
+            saveCompleted();
+            renderWeeks();
+            updateStats();
+        }
+
+        function updateWorkout(week, day, exIdx, seriesIdx, value) {
+            workoutData[`week_${week}`][day][exIdx].series[seriesIdx] = value ? parseFloat(value) : null;
+            updatePRs(week, day, exIdx, value ? parseFloat(value) : 0);
+            saveWorkout();
+            savePRs();
+            updateStats();
+            renderPRs();
+        }
+
+        function updateWeight(idx, field, value) {
+            weightData[idx][field] = value ? parseFloat(value) : null;
+            saveWeight();
+            updateStats();
+            updateChart();
+        }
+
+        function updateNotes(week, day, text) {
+            const key = `w${week}_${day}`;
+            if (text.trim()) {
+                notes[key] = text;
+            } else {
+                delete notes[key];
+            }
+            saveNotes();
+            renderWeeks();
+        }
+
+        function addEmojiNote(week, day, emoji) {
+            const key = `w${week}_${day}`;
+            notes[key] = (notes[key] || '') + ' ' + emoji;
+            saveNotes();
+            renderWeeks();
+        }
+
+        function updateChart() {
+            const data = weightData.filter(w => w.actual !== null);
+            
+            if (data.length === 0) {
+                if (chart) {
+                    chart.destroy();
+                    chart = null;
+                }
+                return;
+            }
+
+            const labels = data.map(d => {
+                const date = new Date(d.date);
+                return date.toLocaleDateString('fr-FR', { month: 'short', day: 'numeric' });
+            });
+
+            const actualValues = data.map(d => d.actual);
+            const targetValues = data.map(d => d.target);
+
+            const ctx = document.getElementById('progressionChart').getContext('2d');
+
+            if (chart) chart.destroy();
+
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Poids Réel',
+                            data: actualValues,
+                            borderColor: '#0FF',
+                            backgroundColor: 'rgba(15, 255, 255, 0.1)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 6,
+                            pointBackgroundColor: '#0FF',
+                            pointBorderColor: '#0A0E27',
+                            pointBorderWidth: 2,
+                        },
+                        {
+                            label: 'Objectif',
+                            data: targetValues,
+                            borderColor: '#8B5CF6',
+                            backgroundColor: 'rgba(139, 92, 246, 0.05)',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            fill: false,
+                            tension: 0.4,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#8B5CF6',
+                            pointBorderColor: '#0A0E27',
+                            pointBorderWidth: 2,
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#B0B8D4',
+                                font: { family: "'Inter', sans-serif", size: 13, weight: '600' },
+                                padding: 20,
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(10, 14, 39, 0.95)',
+                            titleColor: '#0FF',
+                            bodyColor: '#B0B8D4',
+                            borderColor: 'rgba(15, 255, 255, 0.3)',
+                            borderWidth: 1,
+                            padding: 12,
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + (context.parsed.y ? context.parsed.y.toFixed(1) : 'N/A') + ' kg';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            ticks: { color: '#B0B8D4', font: { size: 12 }, callback: function(value) { return value + ' kg'; } },
+                            grid: { color: 'rgba(15, 255, 255, 0.05)', drawBorder: false }
+                        },
+                        x: {
+                            ticks: { color: '#B0B8D4', font: { size: 12 } },
+                            grid: { display: false, drawBorder: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateStats() {
+            let sessions = Object.values(completedDays).filter(v => v).length;
+            document.getElementById('totalSessions').textContent = sessions;
+
+            const lastWeight = weightData.filter(w => w.actual).reverse()[0];
+            if (lastWeight) {
+                document.getElementById('currentWeight').textContent = lastWeight.actual + ' kg';
+            }
+
+            document.getElementById('prsCount').textContent = Object.keys(personalRecords).length;
+
+            let total = 0, filled = 0;
+            Object.values(workoutData).forEach(week => {
+                Object.values(week).forEach(day => {
+                    day.forEach(ex => {
+                        ex.series.forEach(s => {
+                            total++;
+                            if (s !== null) filled++;
+                        });
+                    });
+                });
+            });
+            const completion = total > 0 ? Math.round((filled / total) * 100) : 0;
+            document.getElementById('completion').textContent = completion + '%';
+
+            renderStatsGrid();
+        }
+
+        function renderStatsGrid() {
+            const grid = document.getElementById('statsGrid');
+            grid.innerHTML = '';
+
+            const weightEntries = weightData.filter(w => w.actual);
+            if (weightEntries.length > 0) {
+                const firstWeight = weightEntries[0];
+                const lastWeight = weightEntries[weightEntries.length - 1];
+                const diff = lastWeight.actual - firstWeight.actual;
+                const firstDate = new Date(firstWeight.date);
+                const lastDate = new Date(lastWeight.date);
+                const weeks = Math.max(1, Math.ceil((lastDate - firstDate) / (7 * 24 * 60 * 60 * 1000)));
+
+                const stats = [
+                    { label: 'Poids Initial', value: firstWeight.actual.toFixed(1), detail: new Date(firstWeight.date).toLocaleDateString('fr-FR') },
+                    { label: 'Poids Actuel', value: lastWeight.actual.toFixed(1), detail: new Date(lastWeight.date).toLocaleDateString('fr-FR') },
+                    { label: 'Différence', value: (diff > 0 ? '+' : '') + diff.toFixed(1), detail: (diff > 0 ? '▲' : '▼') + ' depuis le départ' },
+                    { label: 'Moyenne/Semaine', value: ((diff / weeks).toFixed(2)), detail: 'kg/semaine' }
+                ];
+
+                stats.forEach(stat => {
+                    const card = document.createElement('div');
+                    card.className = 'stat-advanced';
+                    card.innerHTML = `
+                        <div class="stat-label">${stat.label}</div>
+                        <div class="stat-value">${stat.value}</div>
+                        <div class="stat-change">${stat.detail}</div>
+                    `;
+                    grid.appendChild(card);
+                });
+            }
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(tab).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        function exportData() {
+            const data = {
+                workoutData,
+                weightData,
+                completedDays,
+                notes,
+                personalRecords,
+                exportDate: new Date().toLocaleDateString('fr-FR')
+            };
+            const json = JSON.stringify(data, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `APEX_Fitness_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function importData() {
+            document.getElementById('fileInput').click();
+        }
+
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const data = JSON.parse(event.target.result);
+                    workoutData = data.workoutData;
+                    weightData = data.weightData;
+                    completedDays = data.completedDays;
+                    notes = data.notes;
+                    personalRecords = data.personalRecords;
+
+                    saveWorkout();
+                    saveWeight();
+                    saveCompleted();
+                    saveNotes();
+                    savePRs();
+
+                    renderWeeks();
+                    renderWeightEntries();
+                    renderPRs();
+                    updateStats();
+                    updateChart();
+
+                    alert('✅ Données importées avec succès !');
+                } catch (error) {
+                    alert('❌ Erreur lors de l\'import.');
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        function saveWorkout() { localStorage.setItem('apexV3Workout', JSON.stringify(workoutData)); }
+        function saveWeight() { localStorage.setItem('apexV3Weight', JSON.stringify(weightData)); }
+        function saveCompleted() { localStorage.setItem('apexV3Completed', JSON.stringify(completedDays)); }
+        function saveNotes() { localStorage.setItem('apexV3Notes', JSON.stringify(notes)); }
+        function savePRs() { localStorage.setItem('apexV3PRs', JSON.stringify(personalRecords)); }
+
+        init();
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('data:text/javascript;charset=utf-8,' + encodeURIComponent(`
+                    self.addEventListener('install', event => {
+                        self.skipWaiting();
+                    });
+                    self.addEventListener('activate', event => {
+                        event.waitUntil(self.clients.claim());
+                    });
+                    self.addEventListener('fetch', event => {
+                        if (event.request.method !== 'GET') return;
+                        event.respondWith(
+                            caches.match(event.request).then(response => response || fetch(event.request).catch(() => new Response('offline')))
+                        );
+                    });
+                `));
+            });
+        }
+    </script>
+</body>
+</html>
